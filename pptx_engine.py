@@ -213,18 +213,18 @@ def _row_has_data(row: Dict[str, Any], mode: str, hide_zeros: bool, hide_uncut_i
 
 
 def _estimate_row_height_in(row: Dict[str, Any], mode: str, font_size: float) -> float:
-    """Estimate rendered PowerPoint table row height in inches to prevent slide overflow."""
+    """Estimate rendered PowerPoint table row height in inches (calibrated to Sarabun)."""
     rtype = row["rtype"]
+    line_h = (font_size * 1.28) / 72.0
     if rtype in ("total", "ratio", "lvl1", "lvl2"):
-        # Check if group title wraps in 1.25" column (~22 chars/line at 7.5pt)
         nd_lines = max(1, math.ceil(len(row["nd"]) / (24 * (7.5 / font_size))))
-        return max(0.24, nd_lines * (font_size * 1.38 / 72.0) + 0.07)
+        return max(0.24, nd_lines * line_h + 0.06)
 
     block = row[mode]
-    # Width of text columns: ~3.22" -> ~62 chars/line at 7.5pt; ~3.72" -> ~72 chars/line at 7.5pt
-    c1_cpl = int((3.20 if mode == "diff" else 3.22) * 19.5 * (7.5 / font_size))
-    c2_cpl = int((3.70 if mode == "diff" else 3.22) * 19.5 * (7.5 / font_size))
-    nd_cpl = int(1.22 * 18.0 * (7.5 / font_size))
+    # Calibrated to Sarabun in PowerPoint: ~21.5 chars/inch at 7.5pt
+    c1_cpl = int((3.21 if mode == "diff" else 3.22) * 21.5 * (7.5 / font_size))
+    c2_cpl = int((3.72 if mode == "diff" else 3.22) * 21.5 * (7.5 / font_size))
+    nd_cpl = int(1.26 * 20.0 * (7.5 / font_size))
 
     def count_lines(txt: str, cpl: int) -> int:
         if not txt:
@@ -232,7 +232,7 @@ def _estimate_row_height_in(row: Dict[str, Any], mode: str, font_size: float) ->
         total = 0
         for para in txt.split("\n"):
             p = para.strip()
-            total += max(1, math.ceil(len(p) / max(10, cpl)))
+            total += max(1, math.ceil(len(p) / max(12, cpl)))
         return total
 
     lines = max(
@@ -240,9 +240,7 @@ def _estimate_row_height_in(row: Dict[str, Any], mode: str, font_size: float) ->
         count_lines(block["t1"], c1_cpl),
         count_lines(block["t2"], c2_cpl),
     )
-    line_h = (font_size * 1.38) / 72.0
-    # Add paragraph spacing & top/bottom cell padding + safety buffer
-    return max(0.28, lines * line_h + 0.11)
+    return max(0.26, lines * line_h + 0.08)
 
 
 def paginate_rows(
@@ -251,7 +249,7 @@ def paginate_rows(
     font_size: float = 7.5,
     hide_zeros: bool = True,
     hide_uncut_in_diff: bool = True,
-    max_body_height_in: float = 5.75,
+    max_body_height_in: float = 5.65,
 ) -> List[List[Dict[str, Any]]]:
     """Filter rows and split into balanced slide chunks without orphaning group headers."""
     filtered = [r for r in rows if _row_has_data(r, mode, hide_zeros, hide_uncut_in_diff)]
@@ -285,6 +283,15 @@ def paginate_rows(
 
     if current:
         pages.append(current)
+
+    # Avoid leaving 1 tiny trailing row (like IV. Ví điện tử) alone on the last slide
+    if len(pages) >= 2 and len(pages[-1]) == 1:
+        last_h = _estimate_row_height_in(pages[-1][0], mode, font_size)
+        prev_h = sum(_estimate_row_height_in(r, mode, font_size) for r in pages[-2])
+        if last_h <= 0.45 and (prev_h + last_h) <= (max_body_height_in + 0.35):
+            pages[-2].extend(pages[-1])
+            pages.pop()
+
     return pages
 
 
@@ -439,9 +446,9 @@ def _insert_table_on_slide(
     n_rows = 2 + len(page_rows)
 
     left = Inches(0.18)
-    top = Inches(0.68)
+    top = Inches(0.64)
     width = Inches(12.97)
-    height = Inches(6.20)
+    height = Inches(6.40)
 
     tbl_shape = slide.shapes.add_table(n_rows, n_cols, left, top, width, height)
     tbl = tbl_shape.table
@@ -545,11 +552,11 @@ def _insert_table_on_slide(
                 if rtype == "total" and is_total_col:
                     cell_color = C_RED
 
-            _style_cell(tbl.cell(r_pos, 2 + idx), txt, font_size, cell_bold, cell_color, cell_bg, PP_ALIGN.RIGHT)
+            _style_cell(tbl.cell(r_pos, 2 + idx), txt, font_size, cell_bold, cell_color, cell_bg, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
 
         if not is_diff:
             pct_txt = "" if rtype == "ratio" else _fmt_num(block["pct"], is_pct=True)
-            _style_cell(tbl.cell(r_pos, 11), pct_txt, font_size, is_bold, C_BLACK, bg, PP_ALIGN.RIGHT)
+            _style_cell(tbl.cell(r_pos, 11), pct_txt, font_size, is_bold, C_BLACK, bg, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
 
         c1, c2 = (11, 12) if is_diff else (12, 13)
         _style_cell(tbl.cell(r_pos, c1), block["t1"], font_size, False, C_BLACK, bg, PP_ALIGN.LEFT, MSO_ANCHOR.TOP)
