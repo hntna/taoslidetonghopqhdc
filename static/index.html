@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Slide Cắt Giảm — Viettel Networks</title>
+  <style>
+    :root {
+      --red: #EE0033;
+      --red-dark: #C4002A;
+      --red-soft: #FFF0F3;
+      --cream: #FFF2CC;
+      --subgrp: #EEF2F7;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #1E293B;
+      --muted: #64748B;
+      --green: #15803D;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sarabun', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 58px;
+      background: #FFFFFF;
+      border-bottom: 2px solid var(--red);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-top: -2px;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(238, 0, 51, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--red-dark); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #F8FAFC; border-color: #CBD5E1; }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 6px; }
+
+    /* Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 330px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 13px;
+      background: #FCFDFE;
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--red);
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dropzone {
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 8px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .dropzone .dz-main { font-size: 13px; font-weight: 600; color: var(--text); }
+    .dropzone .dz-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .file-pill {
+      margin-top: 8px;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #065F46;
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      word-break: break-all;
+      display: none;
+    }
+    .file-pill.show { display: block; }
+    .sample-btn-wrap { margin-top: 8px; text-align: center; }
+
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 8px;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+    }
+    select:focus, input:focus { outline: none; border-color: var(--red); }
+
+    .check-list { display: flex; flex-direction: column; gap: 6px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--red);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    .check-sub { font-size: 11px; color: var(--muted); display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .batch-sheets {
+      max-height: 125px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #fff;
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 16px 20px;
+      gap: 14px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-val.red { color: var(--red); }
+    .kpi-val.green { color: var(--green); }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tabs { display: flex; gap: 4px; }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--red); border-bottom-color: var(--red); }
+    .tab-pill {
+      font-size: 11px;
+      background: #E2E8F0;
+      color: var(--text);
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 5px;
+    }
+    .tab-btn.active .tab-pill { background: var(--red-soft); color: var(--red); }
+    .edit-hint { font-size: 12px; color: var(--muted); }
+
+    /* Preview Area */
+    .preview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-right: 4px;
+    }
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      background: #fff;
+      border: 1px dashed #CBD5E1;
+      border-radius: 12px;
+      padding: 40px;
+    }
+    .empty-state h2 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+    .empty-state p { font-size: 13.5px; max-width: 480px; line-height: 1.5; }
+
+    /* Slide Preview Card */
+    .slide-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    .slide-header {
+      background: linear-gradient(90deg, #FFFFFF 78%, var(--red) 78%);
+      border-bottom: 2px solid var(--red);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .slide-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--red);
+      letter-spacing: 0.2px;
+    }
+    .slide-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .slide-year {
+      background: #FFFFFF;
+      color: var(--red);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .slide-badge {
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .slide-body {
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    /* Preview Table */
+    table.ppt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      table-layout: fixed;
+    }
+    table.ppt-table th, table.ppt-table td {
+      border: 1px solid #D0D5DD;
+      padding: 4px 5px;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+    table.ppt-table thead th {
+      background: var(--red);
+      color: #fff;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .row-total td { background: #FCE4E8; font-weight: 700; }
+    .row-ratio td { background: #F5F5F5; font-weight: 700; }
+    .row-lvl1 td, .row-lvl1_leaf td { background: var(--cream); font-weight: 700; }
+    .row-lvl2 td { background: var(--subgrp); font-weight: 700; }
+    .row-detail:nth-child(even) td { background: #FAFAFA; }
+    .num { text-align: right; white-space: nowrap; }
+    .center { text-align: center; }
+    .bold { font-weight: 700; }
+    .txt-red { color: #B80026; }
+    .txt-green { color: var(--green); }
+    .bg-cut { background: #FFF2F4 !important; }
+
+    .editable-cell {
+      white-space: pre-wrap;
+      line-height: 1.32;
+      min-height: 18px;
+      cursor: text;
+      border-radius: 3px;
+    }
+    .editable-cell:hover { outline: 1px dashed #94A3B8; background: #FFFBEB; }
+    .editable-cell:focus { outline: 2px solid var(--red); background: #FFFFFF; padding: 2px 4px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1E293B;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      display: none;
+      z-index: 999;
+    }
+    .toast.show { display: block; }
+    .toast.error { background: #B91C1C; }
+    .toast.success { background: #15803D; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">VIETTEL NETWORKS</div>
+      <div>
+        <h1>Tạo Slide Cắt Giảm Đầu Tư (Excel → PPTX)</h1>
+        <span>Tự động tạo bảng &amp; dán vào slide mẫu <strong>Template cat giam.pptx</strong></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" id="btnRefreshPaginate" style="display:none;" onclick="recalculatePagination()">
+        ↻ Cập nhật chia slide
+      </button>
+      <button class="btn btn-primary" id="btnExport" disabled onclick="exportPptx()">
+        ⬇ Xuất file PPTX <span id="exportSlideCount"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <!-- Step 1: Excel -->
+      <div class="panel">
+        <div class="panel-title">1. File Excel đầu vào (Cấu trúc STL)</div>
+        <div class="dropzone" id="excelDrop" onclick="document.getElementById('excelInput').click()">
+          <div class="dz-main">Kéo thả hoặc bấm chọn file Excel</div>
+          <div class="dz-sub">Hỗ trợ .xlsx / .xlsm chuẩn cột mẫu STL</div>
+          <input type="file" id="excelInput" accept=".xlsx,.xlsm" hidden onchange="handleExcelUpload(this.files[0])" />
+        </div>
+        <div class="sample-btn-wrap" id="sampleWrap" style="display:none;">
+          <button class="btn btn-outline btn-sm" style="width:100%; justify-content:center;" onclick="loadSampleExcel()">
+            📂 Dùng nhanh file mẫu VTZ / STL
+          </button>
+        </div>
+        <div class="file-pill" id="excelPill"></div>
+      </div>
+
+      <!-- Step 2: Sheet Selection -->
+      <div class="panel" id="sheetPanel" style="display:none;">
+        <div class="panel-title">
+          <span>2. Sheet thị trường</span>
+          <span id="sheetCountBadge" style="font-size:11px; color:var(--muted);"></span>
+        </div>
+        <label class="field-label" style="margin-top:0;">Sheet đang xem trước:</label>
+        <select id="sheetSelect" onchange="onPreviewSheetChange()"></select>
+
+        <label class="field-label">Chọn các sheet cần xuất PPTX:</label>
+        <div class="batch-sheets" id="batchSheetsBox"></div>
+      </div>
+
+      <!-- Step 3: Template -->
+      <div class="panel">
+        <div class="panel-title">3. Slide mẫu (Template PPTX)</div>
+        <div class="file-pill show" id="tplPill" style="margin-top:0;">Đang kiểm tra template...</div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-outline btn-sm" style="width:100%; justify-content:center;" onclick="document.getElementById('tplInput').click()">
+            Đổi file Template (.pptx) khác
+          </button>
+          <input type="file" id="tplInput" accept=".pptx" hidden onchange="handleTemplateUpload(this.files[0])" />
+        </div>
+      </div>
+
+      <!-- Step 4: Sections & Settings -->
+      <div class="panel">
+        <div class="panel-title">4. Bảng cần xuất &amp; Tùy chọn</div>
+        <div class="check-list">
+          <label class="check-item">
+            <input type="checkbox" id="secPa2" checked onchange="updateCountsAndPreview()" />
+            <span><strong>Sau cắt giảm (PA2)</strong><span class="check-sub">Dán vào Slide mẫu 1</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="secDiff" checked onchange="updateCountsAndPreview()" />
+            <span><strong>Cắt giảm &amp; Ảnh hưởng, rủi ro</strong><span class="check-sub">Dán vào Slide mẫu 2</span></span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="secPa1" onchange="updateCountsAndPreview()" />
+            <span><strong>Trước cắt giảm (PA1)</strong><span class="check-sub">Nhân bản Slide mẫu 1</span></span>
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label class="field-label">Năm báo cáo</label>
+            <input type="text" id="optYear" value="2027" onchange="renderPreview()" />
+          </div>
+          <div>
+            <label class="field-label">Cỡ chữ bảng (pt)</label>
+            <select id="optFontSize" onchange="recalculatePagination()">
+              <option value="7.0">7.0 pt (Gọn)</option>
+              <option value="7.5" selected>7.5 pt (Chuẩn)</option>
+              <option value="8.0">8.0 pt (Dễ đọc)</option>
+              <option value="8.5">8.5 pt (Lớn)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="check-list" style="margin-top:10px;">
+          <label class="check-item">
+            <input type="checkbox" id="optHideZeros" checked onchange="recalculatePagination()" />
+            <span>Ẩn các dòng không có số liệu (0 USD)</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="optHideUncut" checked onchange="recalculatePagination()" />
+            <span>Ẩn hạng mục không cắt ở bảng Rủi ro</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="optHighlight" checked onchange="renderPreview()" />
+            <span>Tô hồng nhạt ô giảm giá trị ở PA2</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="optMarketTitle" checked onchange="renderPreview()" />
+            <span>Thêm tên thị trường vào tiêu đề slide</span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" id="kpiGrid" style="display:none;">
+        <div class="kpi-card">
+          <div class="kpi-label">Trước cắt giảm (PA1)</div>
+          <div class="kpi-val" id="kpiPa1">—</div>
+          <div class="kpi-sub">triệu USD</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sau cắt giảm (PA2)</div>
+          <div class="kpi-val" id="kpiPa2">—</div>
+          <div class="kpi-sub">triệu USD</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng cắt giảm</div>
+          <div class="kpi-val red" id="kpiDiff">—</div>
+          <div class="kpi-sub" id="kpiPct">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Số slide dự kiến (sheet này)</div>
+          <div class="kpi-val green" id="kpiSlides">—</div>
+          <div class="kpi-sub" id="kpiSlidesDetail">Tự động chia chống tràn</div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="tabs-bar" id="tabsBar" style="display:none;">
+        <div class="tabs">
+          <button class="tab-btn active" data-mode="pa2" onclick="switchTab('pa2')">
+            Sau cắt giảm (PA2) <span class="tab-pill" id="pill-pa2">0</span>
+          </button>
+          <button class="tab-btn" data-mode="diff" onclick="switchTab('diff')">
+            Cắt giảm &amp; Rủi ro <span class="tab-pill" id="pill-diff">0</span>
+          </button>
+          <button class="tab-btn" data-mode="pa1" onclick="switchTab('pa1')">
+            Trước cắt giảm (PA1) <span class="tab-pill" id="pill-pa1">0</span>
+          </button>
+        </div>
+        <div class="edit-hint">💡 Bấm trực tiếp vào ô văn bản để sửa nhanh trước khi xuất PPTX</div>
+      </div>
+
+      <!-- Preview Container -->
+      <div class="preview-scroll" id="previewArea">
+        <div class="empty-state">
+          <h2>Sẵn sàng tạo Slide từ dữ liệu Excel</h2>
+          <p>
+            Chọn file Excel có cấu trúc giống sheet <strong>4.STL</strong> ở cột bên trái.
+            Ứng dụng sẽ tự động nhận diện bảng <em>Trước cắt giảm</em>, <em>Sau cắt giảm</em> và <em>Ảnh hưởng, rủi ro</em>,
+            chia trang hợp lý để không tràn khung và dán trực tiếp vào <strong>Template cat giam.pptx</strong>.
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MANG = ["VT", "ML", "CĐBR", "CNTT", "IP", "TD", "CĐ", "HT"];
+    let state = {
+      sessionId: null,
+      templateId: null,
+      sheets: [],
+      selectedSheet: null,
+      checkedSheets: new Set(),
+      parsed: null,
+      pagination: { pa1: [], pa2: [], diff: [] },
+      activeMode: "pa2",
+      textOverrides: {}, // "sheet::row_idx::mode": { t1, t2 }
+    };
+
+    function showToast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show " + type;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = "toast"; }, 3500);
+    }
+
+    async function init() {
+      const res = await fetch("/api/defaults");
+      const data = await res.json();
+      const tplPill = document.getElementById("tplPill");
+      if (data.template_exists) {
+        tplPill.textContent = "✓ Mặc định: " + data.template_name;
+      } else {
+        tplPill.style.background = "#FEF2F2";
+        tplPill.style.color = "#991B1B";
+        tplPill.style.borderColor = "#FECACA";
+        tplPill.textContent = "⚠ Chưa thấy Template mặc định — hãy tải lên";
+      }
+      if (data.sample_excel_exists) {
+        document.getElementById("sampleWrap").style.display = "block";
+      }
+
+      // Drag & drop support
+      const dz = document.getElementById("excelDrop");
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleExcelUpload(e.dataTransfer.files[0]);
+      });
+    }
+
+    async function handleExcelUpload(file) {
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      await uploadExcelForm(fd);
+    }
+
+    async function loadSampleExcel() {
+      const fd = new FormData();
+      fd.append("use_sample", "true");
+      await uploadExcelForm(fd);
+    }
+
+    async function uploadExcelForm(fd) {
+      showToast("Đang đọc dữ liệu Excel...");
+      try {
+        const res = await fetch("/api/upload-excel", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi đọc Excel");
+
+        state.sessionId = data.session_id;
+        state.sheets = data.sheets;
+        state.selectedSheet = data.selected_sheet;
+        state.checkedSheets = new Set([data.selected_sheet]);
+        state.textOverrides = {};
+
+        const pill = document.getElementById("excelPill");
+        pill.textContent = "✓ " + data.filename;
+        pill.classList.add("show");
+
+        document.getElementById("optYear").value = data.parsed.year || "2027";
+        populateSheetSelectors();
+        await loadSheetData(state.selectedSheet);
+        showToast(`Đã tải ${data.sheets.length} sheet hợp lệ!`, "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    async function handleTemplateUpload(file) {
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const res = await fetch("/api/upload-template", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi tải template");
+        state.templateId = data.template_id;
+        const tplPill = document.getElementById("tplPill");
+        tplPill.style.background = "#ECFDF5";
+        tplPill.style.color = "#065F46";
+        tplPill.style.borderColor = "#A7F3D0";
+        tplPill.textContent = "✓ Đã chọn: " + data.filename;
+        showToast("Đã cập nhật Template PPTX!", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function populateSheetSelectors() {
+      document.getElementById("sheetPanel").style.display = "block";
+      document.getElementById("sheetCountBadge").textContent = `${state.sheets.length} sheet`;
+
+      const sel = document.getElementById("sheetSelect");
+      sel.innerHTML = "";
+      const box = document.getElementById("batchSheetsBox");
+      box.innerHTML = "";
+
+      state.sheets.forEach(sn => {
+        const opt = document.createElement("option");
+        opt.value = sn;
+        opt.textContent = sn;
+        if (sn === state.selectedSheet) opt.selected = true;
+        sel.appendChild(opt);
+
+        const lbl = document.createElement("label");
+        lbl.className = "check-item";
+        lbl.style.fontSize = "12px";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = sn;
+        cb.checked = state.checkedSheets.has(sn);
+        cb.onchange = () => {
+          if (cb.checked) state.checkedSheets.add(sn);
+          else state.checkedSheets.delete(sn);
+          updateExportButton();
+        };
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(sn));
+        box.appendChild(lbl);
+      });
+    }
+
+    async function onPreviewSheetChange() {
+      const sn = document.getElementById("sheetSelect").value;
+      state.selectedSheet = sn;
+      // Also auto-check the newly viewed sheet if only 1 was checked
+      if (state.checkedSheets.size <= 1) {
+        state.checkedSheets = new Set([sn]);
+        document.querySelectorAll("#batchSheetsBox input[type=checkbox]").forEach(cb => {
+          cb.checked = (cb.value === sn);
+        });
+      }
+      await loadSheetData(sn);
+    }
+
+    async function loadSheetData(sheetName) {
+      const fs = document.getElementById("optFontSize").value;
+      const hz = document.getElementById("optHideZeros").checked;
+      const hu = document.getElementById("optHideUncut").checked;
+      const url = `/api/sheet/${state.sessionId}?sheet_name=${encodeURIComponent(sheetName)}&font_size=${fs}&hide_zeros=${hz}&hide_uncut_in_diff=${hu}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "Lỗi đọc sheet", "error");
+        return;
+      }
+      state.parsed = data.parsed;
+      state.pagination = data.pagination;
+
+      document.getElementById("kpiGrid").style.display = "grid";
+      document.getElementById("tabsBar").style.display = "flex";
+      document.getElementById("btnRefreshPaginate").style.display = "inline-flex";
+
+      updateCountsAndPreview();
+    }
+
+    async function recalculatePagination() {
+      if (!state.sessionId || !state.selectedSheet) return;
+      const res = await fetch("/api/paginate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: state.sessionId,
+          sheet_name: state.selectedSheet,
+          font_size: parseFloat(document.getElementById("optFontSize").value),
+          hide_zeros: document.getElementById("optHideZeros").checked,
+          hide_uncut_in_diff: document.getElementById("optHideUncut").checked,
+          text_overrides: state.textOverrides,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        state.pagination = data.pagination;
+        updateCountsAndPreview();
+      }
+    }
+
+    function getSelectedSections() {
+      const s = [];
+      if (document.getElementById("secPa1").checked) s.push("pa1");
+      if (document.getElementById("secPa2").checked) s.push("pa2");
+      if (document.getElementById("secDiff").checked) s.push("diff");
+      return s;
+    }
+
+    function updateCountsAndPreview() {
+      if (!state.parsed) return;
+      const sum = state.parsed.summary;
+      document.getElementById("kpiPa1").textContent = sum.pa1_total.toFixed(2);
+      document.getElementById("kpiPa2").textContent = sum.pa2_total.toFixed(2);
+      document.getElementById("kpiDiff").textContent = (sum.diff_total > 0 ? "+" : "") + sum.diff_total.toFixed(2);
+      document.getElementById("kpiPct").textContent = `${sum.cut_pct.toFixed(1)}% so với PA1`;
+
+      document.getElementById("pill-pa1").textContent = (state.pagination.pa1 || []).length;
+      document.getElementById("pill-pa2").textContent = (state.pagination.pa2 || []).length;
+      document.getElementById("pill-diff").textContent = (state.pagination.diff || []).length;
+
+      const secs = getSelectedSections();
+      const totalSlides = secs.reduce((acc, m) => acc + (state.pagination[m] || []).length, 0);
+      document.getElementById("kpiSlides").textContent = totalSlides + " slide";
+      document.getElementById("kpiSlidesDetail").textContent = secs.map(m => `${m.toUpperCase()}: ${(state.pagination[m]||[]).length}`).join(" · ") || "Chưa chọn bảng";
+
+      updateExportButton();
+      renderPreview();
+    }
+
+    function updateExportButton() {
+      const btn = document.getElementById("btnExport");
+      const secs = getSelectedSections();
+      const nSheets = state.checkedSheets.size;
+      btn.disabled = !(state.sessionId && nSheets > 0 && secs.length > 0);
+      const badge = document.getElementById("exportSlideCount");
+      if (nSheets > 1) {
+        badge.textContent = `(${nSheets} sheet)`;
+      } else if (nSheets === 1 && state.parsed) {
+        const total = secs.reduce((acc, m) => acc + (state.pagination[m] || []).length, 0);
+        badge.textContent = total ? `(${total} slide)` : "";
+      } else {
+        badge.textContent = "";
+      }
+    }
+
+    function switchTab(mode) {
+      state.activeMode = mode;
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      renderPreview();
+    }
+
+    function fmtNum(v, isDiff = false, isPct = false) {
+      if (v === null || v === undefined) return "-";
+      const thr = isPct ? 0.0005 : 0.005;
+      if (Math.abs(v) < thr) return "-";
+      if (isPct) return (v * 100).toFixed(1) + "%";
+      if (isDiff) return (v > 0 ? "+" : "") + v.toFixed(2);
+      return v.toFixed(2);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getCellText(row, mode, field) {
+      const key = `${state.selectedSheet}::${row.row_idx}::${mode}`;
+      if (state.textOverrides[key] && state.textOverrides[key][field] !== undefined) {
+        return state.textOverrides[key][field];
+      }
+      return row[mode][field] || "";
+    }
+
+    function onCellEdit(rowIdx, mode, field, el) {
+      const key = `${state.selectedSheet}::${rowIdx}::${mode}`;
+      if (!state.textOverrides[key]) state.textOverrides[key] = {};
+      state.textOverrides[key][field] = el.innerText.trim();
+    }
+
+    function renderPreview() {
+      const area = document.getElementById("previewArea");
+      if (!state.parsed) return;
+
+      const mode = state.activeMode;
+      const isDiff = (mode === "diff");
+      const pages = state.pagination[mode] || [];
+      const rowById = {};
+      state.parsed.rows.forEach(r => { rowById[r.row_idx] = r; });
+
+      const year = document.getElementById("optYear").value || "2027";
+      const highlight = document.getElementById("optHighlight").checked;
+      const showMkt = document.getElementById("optMarketTitle").checked;
+      const mname = state.parsed.market_name;
+
+      if (!pages.length) {
+        area.innerHTML = `<div class="empty-state"><h2>Không có dòng dữ liệu nào để hiển thị</h2><p>Hãy bỏ chọn bộ lọc ẩn dòng 0 USD hoặc kiểm tra lại dữ liệu của sheet.</p></div>`;
+        return;
+      }
+
+      const baseTitle = {
+        pa1: "CHI TIẾT ĐẦU TƯ – TRƯỚC CẮT GIẢM",
+        pa2: "CHI TIẾT ĐẦU TƯ – PHƯƠNG ÁN CẮT GIẢM",
+        diff: "CHI TIẾT CẮT GIẢM – ẢNH HƯỞNG, RỦI RO",
+      }[mode];
+
+      const hNum = {
+        pa1: `${year} — Trước cắt giảm (triệu USD)`,
+        pa2: `${year} — Sau cắt giảm (triệu USD)`,
+        diff: `Chênh lệch ${year} (triệu USD)`,
+      }[mode];
+
+      const col1Title = isDiff ? "Nội dung cắt giảm" : "Tóm tắt đầu tư";
+      const col2Title = isDiff ? "Ảnh hưởng, rủi ro" : "Kết quả nổi bật";
+
+      let html = "";
+      pages.forEach((rowIds, pIdx) => {
+        const suffix = [];
+        if (showMkt && mname) suffix.push(mname);
+        if (pages.length > 1) suffix.push(`${pIdx + 1}/${pages.length}`);
+        const fullTitle = suffix.length ? `${baseTitle} (${suffix.join(" - ")})` : baseTitle;
+
+        const subCols = MANG.map(m => `<th style="width:3.6%;">${m}</th>`).join("") +
+          `<th style="width:4.3%;">Tổng</th>` +
+          (isDiff ? "" : `<th style="width:4.0%;">Tỷ trọng</th>`);
+
+        let bodyRows = "";
+        rowIds.forEach(rid => {
+          const r = rowById[rid];
+          if (!r) return;
+          const rt = r.rtype;
+          const block = r[mode];
+          let numCells = "";
+          block.nums.forEach((val, idx) => {
+            const isTotalCol = (idx === 8);
+            let cls = ["num"];
+            if (isTotalCol || rt !== "detail") cls.push("bold");
+            let txt = "";
+            if (rt === "ratio") {
+              txt = fmtNum(val, false, true);
+            } else if (isDiff) {
+              txt = fmtNum(val, true, false);
+              if (val !== null && val < -0.005) cls.push("txt-red");
+              else if (val !== null && val > 0.005) cls.push("txt-green");
+            } else {
+              txt = fmtNum(val, false, false);
+              if (mode === "pa2" && highlight && (rt === "detail" || rt === "lvl1_leaf")) {
+                const v1 = r.pa1.nums[idx] || 0;
+                const v2 = val || 0;
+                if (v2 < v1 - 0.005) {
+                  cls.push("bg-cut");
+                  if (isTotalCol) cls.push("txt-red");
+                } else if (v2 > v1 + 0.005) {
+                  cls.push("txt-green");
+                }
+              }
+              if (rt === "total" && isTotalCol) cls.push("txt-red");
+            }
+            numCells += `<td class="${cls.join(" ")}">${txt}</td>`;
+          });
+
+          const pctCell = isDiff ? "" : `<td class="num ${rt !== 'detail' ? 'bold' : ''}">${rt === "ratio" ? "" : fmtNum(block.pct, false, true)}</td>`;
+          const t1 = escapeHtml(getCellText(r, mode, "t1"));
+          const t2 = escapeHtml(getCellText(r, mode, "t2"));
+          const canEdit = (rt === "detail" || rt === "lvl1_leaf");
+
+          const c1Html = canEdit
+            ? `<div class="editable-cell" contenteditable="true" onblur="onCellEdit(${r.row_idx}, '${mode}', 't1', this)">${t1}</div>`
+            : t1;
+          const c2Html = canEdit
+            ? `<div class="editable-cell" contenteditable="true" onblur="onCellEdit(${r.row_idx}, '${mode}', 't2', this)">${t2}</div>`
+            : t2;
+
+          bodyRows += `
+            <tr class="row-${rt}">
+              <td class="center">${escapeHtml(r.stt)}</td>
+              <td>${escapeHtml(r.nd)}</td>
+              ${numCells}
+              ${pctCell}
+              <td>${c1Html}</td>
+              <td>${c2Html}</td>
+            </tr>`;
+        });
+
+        html += `
+          <div class="slide-card">
+            <div class="slide-header">
+              <div class="slide-title">${escapeHtml(fullTitle)}</div>
+              <div class="slide-meta">
+                <span class="slide-year">${escapeHtml(year)}</span>
+                <span class="slide-badge">Slide mẫu ${isDiff ? "2" : "1"} · Trang ${pIdx + 1}/${pages.length}</span>
+              </div>
+            </div>
+            <div class="slide-body">
+              <table class="ppt-table">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="width:2.8%;">STT</th>
+                    <th style="width:10.5%;">Nội dung</th>
+                    <th colspan="${isDiff ? 9 : 10}">${escapeHtml(hNum)}</th>
+                    <th rowspan="2" style="width:${isDiff ? '24.5%' : '24.8%'};">${col1Title}</th>
+                    <th rowspan="2" style="width:${isDiff ? '29.1%' : '24.8%'};">${col2Title}</th>
+                  </tr>
+                  <tr>
+                    <th>Mảng</th>
+                    ${subCols}
+                  </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+              </table>
+            </div>
+          </div>`;
+      });
+
+      area.innerHTML = html;
+    }
+
+    async function exportPptx() {
+      const btn = document.getElementById("btnExport");
+      const oldText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = "⏳ Đang xuất PPTX...";
+
+      try {
+        const payload = {
+          session_id: state.sessionId,
+          template_id: state.templateId,
+          sheet_names: Array.from(state.checkedSheets),
+          sections: getSelectedSections(),
+          year: document.getElementById("optYear").value || "2027",
+          font_size: parseFloat(document.getElementById("optFontSize").value),
+          hide_zeros: document.getElementById("optHideZeros").checked,
+          hide_uncut_in_diff: document.getElementById("optHideUncut").checked,
+          highlight_cuts: document.getElementById("optHighlight").checked,
+          include_market_in_title: document.getElementById("optMarketTitle").checked,
+          text_overrides: state.textOverrides,
+        };
+
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Lỗi xuất PPTX");
+        }
+
+        const slideCount = res.headers.get("X-Slide-Count") || "";
+        const cd = res.headers.get("Content-Disposition") || "";
+        let fname = "Bao_cao_Cat_giam.pptx";
+        const m = cd.match(/filename\*=UTF-8''([^;]+)/i);
+        if (m) fname = decodeURIComponent(m[1]);
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast(`✓ Đã xuất thành công ${fname} (${slideCount} slide)!`, "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.innerHTML = oldText;
+        updateExportButton();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
