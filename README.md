@@ -17,3 +17,10 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8080
 ```
 
 Hoặc trên Windows, bấm đúp vào `start_app.bat` và truy cập: http://127.0.0.1:8080
+
+## Deploy Online (Miễn phí trên Render.com)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hntna/taoslidetonghopqhdc)
+
+Hoặc vào [render.com](https://render.com) → **New + → Blueprint** → chọn repo `hntna/taoslidetonghopqhdc` → **Apply**. Sau ~2 phút sẽ có link web công khai để tải file Excel lên, xem trước và tải file `.pptx` về máy.
+
