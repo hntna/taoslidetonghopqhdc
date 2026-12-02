@@ -250,10 +250,16 @@ def _row_has_data(row: Dict[str, Any], mode: str, hide_zeros: bool, hide_uncut_i
     return any_num or (total_val is not None and abs(total_val) >= 0.005)
 
 
-def _estimate_row_height_in(row: Dict[str, Any], mode: str, font_size: float) -> float:
+def _estimate_row_height_in(
+    row: Dict[str, Any],
+    mode: str,
+    font_size: float,
+    line_spacing: float = 1.0,
+) -> float:
     """Estimate rendered PowerPoint table row height in inches (calibrated to Sarabun)."""
     rtype = row["rtype"]
-    line_h = (font_size * 1.28) / 72.0
+    ls = max(0.75, min(2.0, float(line_spacing)))
+    line_h = (font_size * 1.28 * ls) / 72.0
     if rtype in ("total", "ratio", "lvl1", "lvl2"):
         nd_lines = max(1, math.ceil(len(row["nd"]) / (24 * (7.5 / font_size))))
         return max(0.24, nd_lines * line_h + 0.06)
@@ -288,6 +294,7 @@ def paginate_rows(
     hide_zeros: bool = True,
     hide_uncut_in_diff: bool = True,
     max_body_height_in: float = 5.65,
+    line_spacing: float = 1.0,
 ) -> List[List[Dict[str, Any]]]:
     """Filter rows and split into balanced slide chunks without orphaning group headers."""
     filtered = [r for r in rows if _row_has_data(r, mode, hide_zeros, hide_uncut_in_diff)]
@@ -301,14 +308,14 @@ def paginate_rows(
     i = 0
     while i < len(filtered):
         row = filtered[i]
-        rh = _estimate_row_height_in(row, mode, font_size)
+        rh = _estimate_row_height_in(row, mode, font_size, line_spacing)
 
         # If this is a group header (lvl1 or lvl2), ensure it stays with at least the next row
         lookahead_h = rh
         if row["rtype"] in ("lvl1", "lvl2") and i + 1 < len(filtered):
-            lookahead_h += _estimate_row_height_in(filtered[i + 1], mode, font_size)
+            lookahead_h += _estimate_row_height_in(filtered[i + 1], mode, font_size, line_spacing)
             if filtered[i + 1]["rtype"] == "lvl2" and i + 2 < len(filtered):
-                lookahead_h += _estimate_row_height_in(filtered[i + 2], mode, font_size)
+                lookahead_h += _estimate_row_height_in(filtered[i + 2], mode, font_size, line_spacing)
 
         if current and (cur_h + lookahead_h > max_body_height_in):
             pages.append(current)
@@ -324,8 +331,8 @@ def paginate_rows(
 
     # Avoid leaving 1 tiny trailing row (like IV. Ví điện tử) alone on the last slide
     if len(pages) >= 2 and len(pages[-1]) == 1:
-        last_h = _estimate_row_height_in(pages[-1][0], mode, font_size)
-        prev_h = sum(_estimate_row_height_in(r, mode, font_size) for r in pages[-2])
+        last_h = _estimate_row_height_in(pages[-1][0], mode, font_size, line_spacing)
+        prev_h = sum(_estimate_row_height_in(r, mode, font_size, line_spacing) for r in pages[-2])
         if last_h <= 0.45 and (prev_h + last_h) <= (max_body_height_in + 0.35):
             pages[-2].extend(pages[-1])
             pages.pop()
@@ -361,6 +368,7 @@ def _style_cell(
     fill: Optional[RGBColor] = None,
     align=PP_ALIGN.LEFT,
     valign=MSO_ANCHOR.MIDDLE,
+    line_spacing: float = 1.0,
 ):
     cell.vertical_anchor = valign
     cell.margin_left = Inches(0.03)
@@ -378,11 +386,13 @@ def _style_cell(
     tf.word_wrap = True
     tf.clear()
     lines = str(text).split("\n")
+    para_gap = 0.5 if line_spacing < 1.0 else 1.0
     for idx, line in enumerate(lines):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.alignment = align
+        p.line_spacing = line_spacing
         p.space_before = Pt(0)
-        p.space_after = Pt(1 if idx < len(lines) - 1 else 0)
+        p.space_after = Pt(para_gap if idx < len(lines) - 1 else 0)
         run = p.add_run()
         run.text = line
         run.font.name = FONT_BODY
@@ -478,6 +488,7 @@ def _insert_table_on_slide(
     year: str,
     font_size: float,
     highlight_cuts: bool,
+    line_spacing: float = 1.0,
 ):
     is_diff = (mode == "diff")
     n_cols = 13 if is_diff else 14
@@ -597,8 +608,8 @@ def _insert_table_on_slide(
             _style_cell(tbl.cell(r_pos, 11), pct_txt, font_size, is_bold, C_BLACK, bg, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
 
         c1, c2 = (11, 12) if is_diff else (12, 13)
-        _style_cell(tbl.cell(r_pos, c1), block["t1"], font_size, False, C_BLACK, bg, PP_ALIGN.LEFT, MSO_ANCHOR.TOP)
-        _style_cell(tbl.cell(r_pos, c2), block["t2"], font_size, False, C_BLACK, bg, PP_ALIGN.LEFT, MSO_ANCHOR.TOP)
+        _style_cell(tbl.cell(r_pos, c1), block["t1"], font_size, False, C_BLACK, bg, PP_ALIGN.LEFT, MSO_ANCHOR.TOP, line_spacing)
+        _style_cell(tbl.cell(r_pos, c2), block["t2"], font_size, False, C_BLACK, bg, PP_ALIGN.LEFT, MSO_ANCHOR.TOP, line_spacing)
 
 
 def generate_pptx_from_parsed(
@@ -612,6 +623,7 @@ def generate_pptx_from_parsed(
     highlight_cuts: bool = True,
     include_market_in_title: bool = True,
     text_overrides: Optional[Dict[str, Dict[str, str]]] = None,
+    line_spacing: float = 1.0,
 ) -> Tuple[bytes, int]:
     """
     Generate PPTX by cloning Slide 1 / Slide 2 of Template cat giam.pptx and pasting styled tables.
@@ -651,6 +663,7 @@ def generate_pptx_from_parsed(
                 font_size=font_size,
                 hide_zeros=hide_zeros,
                 hide_uncut_in_diff=hide_uncut_in_diff,
+                line_spacing=line_spacing,
             )
             total_pages = len(pages)
             for p_idx, page_rows in enumerate(pages, start=1):
@@ -671,7 +684,7 @@ def generate_pptx_from_parsed(
                 full_title = f"{base_title} ({' - '.join(suffix_parts)})" if suffix_parts else base_title
 
                 _update_template_header(slide, full_title, year, page_num)
-                _insert_table_on_slide(slide, page_rows, mode, year, font_size, highlight_cuts)
+                _insert_table_on_slide(slide, page_rows, mode, year, font_size, highlight_cuts, line_spacing)
 
     # Remove original blank template slides (always at index 0..orig_count-1)
     for _ in range(orig_count):

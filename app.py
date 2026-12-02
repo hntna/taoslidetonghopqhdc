@@ -121,6 +121,7 @@ def get_sheet_data(
     session_id: str,
     sheet_name: str,
     font_size: float = 7.5,
+    line_spacing: float = 1.0,
     hide_zeros: bool = True,
     hide_uncut_in_diff: bool = True,
 ):
@@ -141,6 +142,7 @@ def get_sheet_data(
             font_size=font_size,
             hide_zeros=hide_zeros,
             hide_uncut_in_diff=hide_uncut_in_diff,
+            line_spacing=line_spacing,
         )
         pagination[mode] = [[r["row_idx"] for r in pg] for pg in pages]
 
@@ -152,6 +154,7 @@ async def compute_pagination(payload: dict):
     session_id = payload.get("session_id")
     sheet_name = payload.get("sheet_name")
     font_size = float(payload.get("font_size", 7.5))
+    line_spacing = float(payload.get("line_spacing", 1.0))
     hide_zeros = bool(payload.get("hide_zeros", True))
     hide_uncut_in_diff = bool(payload.get("hide_uncut_in_diff", True))
     overrides = payload.get("text_overrides") or {}
@@ -179,6 +182,7 @@ async def compute_pagination(payload: dict):
             font_size=font_size,
             hide_zeros=hide_zeros,
             hide_uncut_in_diff=hide_uncut_in_diff,
+            line_spacing=line_spacing,
         )
         pagination[mode] = [[r["row_idx"] for r in pg] for pg in pages]
 
@@ -193,6 +197,7 @@ async def generate_pptx(payload: dict):
     sections: List[str] = payload.get("sections") or ["pa2", "diff"]
     year: str = str(payload.get("year") or "2027")
     font_size: float = float(payload.get("font_size", 7.5))
+    line_spacing: float = float(payload.get("line_spacing", 1.0))
     hide_zeros: bool = bool(payload.get("hide_zeros", True))
     hide_uncut_in_diff: bool = bool(payload.get("hide_uncut_in_diff", True))
     highlight_cuts: bool = bool(payload.get("highlight_cuts", True))
@@ -229,6 +234,7 @@ async def generate_pptx(payload: dict):
             highlight_cuts=highlight_cuts,
             include_market_in_title=include_market_in_title,
             text_overrides=text_overrides,
+            line_spacing=line_spacing,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi xuất PPTX: {e}")
