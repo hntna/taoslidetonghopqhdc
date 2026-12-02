@@ -55,33 +55,39 @@ def _clean_text(val: Any) -> str:
     return s
 
 
-def _detect_vt_blocks_from_row3(r2: Tuple, r3: Tuple) -> Optional[Dict[str, Any]]:
-    """Auto-detect PA1 / PA2 / Diff column starts from Row 2 & Row 3 headers.
-    Supports both:
-      - Format A (Tong hop dau tu / 4.STL): has col C 'Mã DV', VT starts at cols 4, 16, 28
-      - Format B (Masterlist / Danh gia 2027*): no 'Mã DV' col, VT starts at cols 3, 15, 27
+def _detect_sheet_layout_from_top_rows(top_rows: List[Tuple]) -> Optional[Dict[str, Any]]:
+    """Auto-detect header row, Mảng row, and PA1 / PA2 / Diff column starts across rows 1..8.
+    Supports:
+      - Any number of banner rows above the table (e.g. STT on Row 2 OR Row 3 OR Row 4)
+      - With or without col C 'Mã DV' (VT starts at cols 4,16,28 OR cols 3,15,27)
     """
-    a2 = str(r2[0] or "").strip().lower() if len(r2) > 0 else ""
-    b2 = str(r2[1] or "").strip().lower() if len(r2) > 1 else ""
-    if "stt" not in a2 or ("nội dung" not in b2 and "noi dung" not in b2):
-        return None
+    for r_idx in range(len(top_rows) - 1):
+        r_hdr = top_rows[r_idx]
+        r_mng = top_rows[r_idx + 1]
+        a_val = str(r_hdr[0] or "").strip().lower() if len(r_hdr) > 0 else ""
+        b_val = str(r_hdr[1] or "").strip().lower() if len(r_hdr) > 1 else ""
+        if "stt" not in a_val or ("nội dung" not in b_val and "noi dung" not in b_val):
+            continue
 
-    vt_cols = []
-    for idx in range(2, len(r3) - 1):
-        c_cur = str(r3[idx] or "").strip().upper()
-        c_nxt = str(r3[idx + 1] or "").strip().upper()
-        if c_cur == "VT" and c_nxt == "ML":
-            vt_cols.append(idx + 1)  # 1-based column index
+        vt_cols = []
+        for idx in range(2, len(r_mng) - 1):
+            c_cur = str(r_mng[idx] or "").strip().upper()
+            c_nxt = str(r_mng[idx + 1] or "").strip().upper()
+            if c_cur == "VT" and c_nxt == "ML":
+                vt_cols.append(idx + 1)  # 1-based column index
 
-    if len(vt_cols) < 3:
-        return None
-
-    return {
-        "pa1_vt": vt_cols[0],
-        "pa2_vt": vt_cols[1],
-        "diff_vt": vt_cols[2],
-        "has_madv": vt_cols[0] >= 4,
-    }
+        if len(vt_cols) >= 3:
+            hdr_row_1based = r_idx + 1
+            return {
+                "header_row": hdr_row_1based,
+                "mang_row": hdr_row_1based + 1,
+                "data_start_row": hdr_row_1based + 2,
+                "pa1_vt": vt_cols[0],
+                "pa2_vt": vt_cols[1],
+                "diff_vt": vt_cols[2],
+                "has_madv": vt_cols[0] >= 4,
+            }
+    return None
 
 
 def list_compatible_sheets(excel_bytes: bytes) -> List[str]:
@@ -89,10 +95,8 @@ def list_compatible_sheets(excel_bytes: bytes) -> List[str]:
     sheets = []
     for name in wb.sheetnames:
         ws = wb[name]
-        rows = []
-        for row in ws.iter_rows(min_row=1, max_row=3, max_col=40, values_only=True):
-            rows.append(row)
-        if len(rows) >= 3 and _detect_vt_blocks_from_row3(rows[1], rows[2]) is not None:
+        top_rows = list(ws.iter_rows(min_row=1, max_row=8, max_col=42, values_only=True))
+        if _detect_sheet_layout_from_top_rows(top_rows) is not None:
             sheets.append(name)
     wb.close()
     return sheets
@@ -100,15 +104,18 @@ def list_compatible_sheets(excel_bytes: bytes) -> List[str]:
 
 def _classify_row(
     row_idx: int,
+    data_start_row: int,
     stt: str,
     nd: str,
     ma_dv: str,
     has_madv: bool,
     has_any_text: bool,
 ) -> str:
-    if row_idx == 4 or stt == "*" or nd.lower() == "tổng":
+    if row_idx == data_start_row or stt == "*" or nd.lower() == "tổng":
         return "total"
-    if row_idx == 5 or "tỷ trọng" in nd.lower():
+    if row_idx == data_start_row + 1 and "tỷ trọng" in nd.lower():
+        return "ratio"
+    if "tỷ trọng theo mảng" in nd.lower() or nd.lower() == "tỷ trọng":
         return "ratio"
     # Roman numeral level 1 (I, II, III, IV, V)
     if re.fullmatch(r"[IVX]+", stt):
@@ -120,7 +127,6 @@ def _classify_row(
             return "lvl2"
         return "detail"
     # Masterlist 'Danh gia 2027' format (no Mã DV column):
-    # Integer STT (1, 2, 3, 4) with no narrative text is a sub-group header (e.g. '1 Di động', '4 Hạ tầng CNTT')
     if re.fullmatch(r"\d+", stt) and not has_any_text:
         return "lvl2"
     return "detail"
@@ -132,20 +138,25 @@ def parse_sheet(excel_bytes: bytes, sheet_name: str) -> Dict[str, Any]:
         raise ValueError(f"Không tìm thấy sheet '{sheet_name}' trong file Excel.")
     ws = wb[sheet_name]
 
-    r2 = tuple(ws.cell(2, c).value for c in range(1, ws.max_column + 1))
-    r3 = tuple(ws.cell(3, c).value for c in range(1, ws.max_column + 1))
-    layout = _detect_vt_blocks_from_row3(r2, r3)
+    max_c = min(max(ws.max_column, 38), 45)
+    top_rows = [
+        tuple(ws.cell(r, c).value for c in range(1, max_c + 1))
+        for r in range(1, min(9, ws.max_row + 1))
+    ]
+    layout = _detect_sheet_layout_from_top_rows(top_rows)
     if not layout:
         wb.close()
         raise ValueError(f"Sheet '{sheet_name}' không đúng cấu trúc 3 bảng PA1 / PA2 / Chênh lệch.")
 
+    hdr_r = layout["header_row"]
+    data_start = layout["data_start_row"]
     p1 = layout["pa1_vt"]
     p2 = layout["pa2_vt"]
     pd = layout["diff_vt"]
     has_madv = layout["has_madv"]
 
-    # Detect year from Row 2 or Row 1 header
-    hdr_year_src = f"{ws.cell(2, p1).value or ''} {ws.cell(1, p1).value or ''} {sheet_name}"
+    # Detect year from header rows or sheet name
+    hdr_year_src = f"{ws.cell(hdr_r, p1).value or ''} {ws.cell(max(1, hdr_r - 1), p1).value or ''} {sheet_name}"
     year_match = re.search(r"20\d{2}", hdr_year_src)
     detected_year = year_match.group(0) if year_match else "2027"
 
@@ -153,7 +164,7 @@ def parse_sheet(excel_bytes: bytes, sheet_name: str) -> Dict[str, Any]:
     market_name = re.sub(r"^\d+\.\s*", "", sheet_name).strip()
 
     rows: List[Dict[str, Any]] = []
-    for r in range(4, ws.max_row + 1):
+    for r in range(data_start, ws.max_row + 1):
         stt = _clean_text(ws.cell(r, 1).value)
         nd = _clean_text(ws.cell(r, 2).value)
         ma_dv = _clean_text(ws.cell(r, 3).value) if has_madv else ""
@@ -175,7 +186,7 @@ def parse_sheet(excel_bytes: bytes, sheet_name: str) -> Dict[str, Any]:
         diff_t2 = _clean_text(ws.cell(r, pd + 10).value)
 
         has_any_text = bool(pa1_t1 or pa1_t2 or pa2_t1 or pa2_t2 or diff_t1 or diff_t2)
-        rtype = _classify_row(r, stt, nd, ma_dv, has_madv, has_any_text)
+        rtype = _classify_row(r, data_start, stt, nd, ma_dv, has_madv, has_any_text)
         if rtype == "total":
             if pa1_pct is None or pa1_pct == 0:
                 pa1_pct = 1.0
